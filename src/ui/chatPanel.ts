@@ -37,6 +37,10 @@ function getIncludeIdeContextByDefaultSetting(): boolean {
 	return vscode.workspace.getConfiguration('crust.chat').get<boolean>('includeIdeContextByDefault', false);
 }
 
+function getShowCostSetting(): boolean {
+	return vscode.workspace.getConfiguration('crust.chat').get<boolean>('showCost', true);
+}
+
 function snapshotLogDetails(snapshot: FileSnapshot): Record<string, unknown> {
 	return {
 		exists: snapshot.exists,
@@ -1149,7 +1153,7 @@ export class CrustChatPanel implements vscode.Disposable {
 
 	private postCurrentUsageStatus(): void {
 		const messages = this.conversationState.activeUsageMessage === undefined ? this.conversationState.usageMessages : [...this.conversationState.usageMessages, this.conversationState.activeUsageMessage];
-		this.post({ type: 'status', message: formatUsageStatus(messages, this.contextWindow) });
+		this.post({ type: 'status', message: formatUsageStatus(messages, this.contextWindow, { showCost: getShowCostSetting() }) });
 	}
 
 	private postIdeContext(): void {
@@ -1589,6 +1593,9 @@ export class CrustChatPanel implements vscode.Disposable {
 		if (event.affectsConfiguration('crust.chat.includeIdeContextByDefault')) {
 			this.includeIdeContextByDefault = getIncludeIdeContextByDefaultSetting();
 			this.postChatSettings();
+		}
+		if (event.affectsConfiguration('crust.chat.showCost') && (this.conversationState.usageMessages.length || this.conversationState.activeUsageMessage !== undefined)) {
+			this.postCurrentUsageStatus();
 		}
 		if (event.affectsConfiguration('crust.pi.commandPath')) {
 			void this.client.setCommandPath(getPiCommandPathSetting()).then(

@@ -979,6 +979,10 @@ suite('Usage status formatting', () => {
 	test('falls back to component token totals when totalTokens is absent', () => {
 		assert.strictEqual(formatUsageStatus([{ usage: { input: 10, output: 5, cacheRead: 3, cacheWrite: 2 } }], undefined), '20 · 10 in · 5 out · $0.00');
 	});
+
+	test('omits cost when showCost is disabled', () => {
+		assert.strictEqual(formatUsageStatus([{ usage: { input: 10, output: 5, totalTokens: 15, cost: { total: 0.5 } } }], 100, { showCost: false }), '15 · 10 in · 5 out · 15%/100');
+	});
 });
 
 suite('Path autocomplete', () => {
@@ -1264,6 +1268,7 @@ suite('Webview HTML and nonce generation', () => {
 		assert.strictEqual(properties?.['crust.chat.includeIdeContextByDefault']?.default, false);
 		assert.strictEqual(properties?.['crust.chat.useTerminalViewByDefault']?.default, false);
 		assert.strictEqual(properties?.['crust.chat.lockEditorGroupOnOpen']?.default, true);
+		assert.strictEqual(properties?.['crust.chat.showCost']?.default, true);
 		assert.strictEqual(properties?.['crust.pi.defaultModel']?.default, '');
 		assert.strictEqual(properties?.['crust.session.restoreOnReload']?.default, true);
 	});

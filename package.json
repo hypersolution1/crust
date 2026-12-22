@@ -162,6 +162,11 @@
           "default": false,
           "markdownDescription": "When enabled, opening a Pi session or clicking the Crust editor toolbar button opens a VS Code terminal editor running Pi's native TUI instead of the Crust webview."
         },
+        "crust.chat.showCost": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the cumulative session cost (USD) in the usage status below the chat input."
+        },
         "crust.chat.lockEditorGroupOnOpen": {
           "type": "boolean",
           "default": true,
