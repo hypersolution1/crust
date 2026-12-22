@@ -17,7 +17,9 @@ import { createConversationState, resetStreamingState, type ConversationState } 
 import { getPathSuggestions } from './pathAutocomplete';
 import { ReversionManager, type FileSnapshot, type ResetPlan } from './reversionManager';
 import { listSessions } from './sessionHistory';
+import { pickSession } from './sessionDeletion';
 import { restoreSessionMessages } from './sessionRestoreRenderer';
+import { CrustTerminalView } from './terminalView';
 import { getBuiltinSlashCommands, getPiChangelogMarkdown, isSupportedBuiltinSlashCommand, orderSlashCommands } from './slashCommands';
 import { StreamingEventRenderer } from './streamingEventRenderer';
 import { getToolPath } from './toolUtils';
@@ -242,13 +244,11 @@ export class CrustChatPanel implements vscode.Disposable {
 	/** Opens a new chat tab with a fresh Pi session, next to the last focused chat when there is one. */
 	static async newSession(context: vscode.ExtensionContext): Promise<void> {
 		const panel = this.lastFocusedPanel ?? this.openPanels.values().next().value as CrustChatPanel | undefined;
-		if (panel) {
-			panel.panel.reveal(panel.panel.viewColumn ?? vscode.ViewColumn.Beside);
-			await panel.newChat();
-			panel.focusPrompt();
-			return;
-		}
-		await CrustChatPanel.open(context, undefined, true);
+		await CrustChatPanel.open(context, undefined, true, undefined, panel?.panel.viewColumn ?? vscode.ViewColumn.Beside);
+	}
+
+	static getAllOpenSessionPaths(): Set<string> {
+		return new Set([...CrustChatPanel.getOpenSessionPaths(), ...CrustTerminalView.getOpenSessionPaths()]);
 	}
 
 	static hasOpenPanel(): boolean {
@@ -480,7 +480,7 @@ export class CrustChatPanel implements vscode.Disposable {
 				await this.showHistory();
 				break;
 			case 'newChat':
-				await this.newChat();
+				await CrustChatPanel.open(this.context, undefined, true, undefined, this.panel.viewColumn ?? vscode.ViewColumn.Active);
 				break;
 			case 'slashCommand':
 				await this.runSlashCommand(message.commandName ?? '', message.commandText ?? '');
@@ -731,21 +731,16 @@ export class CrustChatPanel implements vscode.Disposable {
 				return;
 			}
 
-			const selected = await vscode.window.showQuickPick(
-				sessions.map((session) => ({
-					label: session.name || truncate(session.firstMessage, 80),
-					description: formatSessionDate(session.modified),
-					detail: `${session.messageCount} messages · ${session.path}`,
-					session,
-				})),
-				{ placeHolder: 'Select a Pi session to restore' },
-			);
+			const selected = await pickSession(sessions, () => CrustChatPanel.getAllOpenSessionPaths(), (session) => {
+				this.log('Deleted session from history', { path: session.path });
+				CrustChatPanel.onDidChangeOpenSessionsEmitter.fire();
+			});
 			if (!selected) {
 				return;
 			}
 
-			this.log('Selected session from history', { path: selected.session.path });
-			await this.restoreSession(selected.session);
+			this.log('Selected session from history', { path: selected.path });
+			await this.restoreSession(selected);
 		} catch (error) {
 			this.postError(errorMessage(error), { operation: 'showHistory' });
 		}

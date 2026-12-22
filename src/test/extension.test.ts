@@ -1491,6 +1491,22 @@ suite('Webview HTML and nonce generation', () => {
 		assert.match(explorerSource, /window\.addEventListener\('message', \(event\) => \{[\s\S]*sessions\.innerHTML = message\.html;[\s\S]*attachSessionListeners\(\);/);
 		assert.match(explorerSource, /CrustTerminalView\.focusSession\(session\.path\)/);
 		assert.match(explorerSource, /getUseTerminalViewByDefaultSetting\(\)/);
+		assert.match(explorerSource, /const deleteButton = isOpen \? '' : `<button type="button" class="delete-session"/);
+		assert.match(explorerSource, /type: 'deleteSession', path: button\.dataset\.path/);
+		assert.match(explorerSource, /if \(await confirmAndDeleteSession\(session, CrustChatPanel\.getAllOpenSessionPaths\(\)\)\)/);
+	});
+
+	test('opens new chats in new tabs and deletes sessions through a guarded trash flow', async () => {
+		const panelSource = await readFile(resolve(__dirname, '..', '..', 'src', 'ui', 'chatPanel.ts'), 'utf8');
+		const deletionSource = await readFile(resolve(__dirname, '..', '..', 'src', 'ui', 'sessionDeletion.ts'), 'utf8');
+		assert.match(panelSource, /case 'newChat':\s*await CrustChatPanel\.open\(this\.context, undefined, true, undefined, this\.panel\.viewColumn/);
+		assert.match(panelSource, /static async newSession\(context: vscode\.ExtensionContext\): Promise<void> \{[\s\S]*?await CrustChatPanel\.open\(context, undefined, true,/);
+		assert.match(panelSource, /case 'new':\s*await this\.newChat\(\);/);
+		assert.match(deletionSource, /if \(openSessionPaths\.has\(session\.path\)\) \{[\s\S]*?return false;/);
+		assert.match(deletionSource, /\{ modal: true,[\s\S]*?deleteLabel/);
+		assert.match(deletionSource, /vscode\.workspace\.fs\.delete\(vscode\.Uri\.file\(session\.path\), \{ useTrash: true \}\)/);
+		assert.match(deletionSource, /buttons: isOpen \? \[\] : \[deleteButton\]/);
+		assert.match(deletionSource, /quickPick\.onDidTriggerItemButton/);
 	});
 
 	test('wires follow chat controls to guarded autoscroll state', async () => {
